@@ -1,10 +1,25 @@
-# Deploy Applications with Kind
+# Deploy Applications with kind
 
-Kubernetes is a popular orchestration platform that is used by many organizations to deploy applications. We can use [kind](https://kind.sigs.k8s.io/) to gain practice with kubernetes. Let's deploy an application with kind to see how it works. Start by installing kind from https://kind.sigs.k8s.io/. Be aware that you will need to have Docker installed locally.
+Many organizations use the popular orchestration platform [Kubernetes](https://kubernetes.io/) to deploy, manage, and scale their applications. Kubernetes helps enhance application reliability and availability, helps use compute resources more efficiently, and allows for application portability across any environment where Kubernetes clusters exist, including cloud providers like Amazon Web Services (AWS), Google Cloud Platform (GCP), and Microsoft's Azure.
 
-Start kind with the command `kind create cluster` and wait for the setup to complete.
+[kind](https://kind.sigs.k8s.io/) is a tool to create a Kubernetes cluster on your local machine with a single command. It provides an environment for you to develop and test application deployments without requiring additional compute resources in physical datacenters or cloud providers.
 
-```
+In this tutorial, you will start a Kubernetes cluster with `kind` on your local machine, deploy an example application, and connect to the application.
+
+# Prerequisites
+
+To complete this tutorial, you will need the following software installed on your local machine.
+
+- [Go programming language](https://go.dev/doc/install)
+- [Docker](https://docs.docker.com/desktop/)
+- [kind](https://kind.sigs.k8s.io/docs/user/quick-start)
+- [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl)
+
+# Start the kind Cluster
+
+Start a Kubernetes cluster with kind. This process takes some time to complete.
+
+```shell
 $ kind create cluster
 Creating cluster "kind" ...
  ✓ Ensuring node image (kindest/node:v1.25.3) 🖼
@@ -21,17 +36,21 @@ kubectl cluster-info --context kind-kind
 Have a nice day! 👋
 ```
 
-You should check for connectivity with the Kubernete cluster and the Kubernetes API. A good way to test for connectivity to the cluster and the Kubernetes API is by using the CLI.
+Use the `kubectl` Command Line Interface (CLI) tool to test connectivity to the Kubernetes cluster and the Kubernetes Application Programming Interface (API).
 
-```
+```shell
 $ kubectl cluster-info --context kind-kind
+Kubernetes control plane is running at https://127.0.0.1:61817
+CoreDNS is running at https://127.0.0.1:61817/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+
+To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
 ```
 
-You should see output that contains the control plane IP address and more. 
+The output contains the control plane address and additional information about the cluster.
 
-## Deploy Application
+# Deploy the Application
 
-Create a file named **app.yaml** and insert the following configuration. 
+Create a file for the *web* application named **app.yaml**, insert the following configuration, and save the file.
 
 ```yml
 apiVersion: apps/v1
@@ -78,33 +97,61 @@ status:
   loadBalancer: {}
 ```
 
-The configuration file contains a *deployment* configuration and a *service*. We use the deployment to inform Kubernetes the desired state we want for the application. The application, *web*, also has a service definition that exposes the port of the local cluster node to its external Azure network. The exposed *nodePort* is how you will access the application.
+The configuration file for the *web* application contains definitions for a Kubernetes [*deployment*](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [*service*](https://kubernetes.io/docs/concepts/services-networking/service/). The deployment definition informs Kubernetes of the desired state of the application. The service definition maps the deployment to port `8080` of the local cluster node with a [NodePort](https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport). You will access the application with this node port value.
 
-Next, deploy the application.
+Deploy the *web* application.
 
 ```shell
 $ kubectl apply -f app.yaml
+deployment.apps/web created
+service/web created
 ```
 
-Now that the application, web, is deployed we can access the application by exposing the nodePort through port forwarding. However, to port forward the container port the container name is required.
+# Access the Application
 
-To get the container name, issue the following command:
+Before you can access the *web* application, you must open a connection between a port on your local machine and the service inside the Kubernetes cluster. You do this with port forwarding.
+
+The container name is required to set up port forwarding. Issue the following command to get the container name. The command returns no output.
 
 ```shell
 $ PODNAME=$(kubectl get pods --template '{{range .items}}{{.metadata.name}}{{end}}' --selector=app=web)
 ```
 
-Now that you have the container name, start the port forwarding with the container to expose the port to the local network.
-```
+Start port forwarding with the container name to expose the service to your local network. This command continues executing until you stop it.
+
+```shell
 $ kubectl port-forward $PODNAME 8080:8080
 Forwarding from 127.0.0.1:8080 -> 8080
 Forwarding from [::1]:8080 -> 8080
 ```
 
-If you visit localhost:8080 you will see the Hello World welcome page.
+Open [`http://localhost:8080`](http://localhost:8080) in your browser to see the application welcome page.
+
+# Cleanup
+
+Stop port forwarding by pressing `CTRL` and `D` in the terminal session where you issued the `kubectl port-forward` command.
+
+Delete the application.
+
+```shell
+$ kubectl delete -f app.yaml
+deployment.apps "web" deleted from default namespace
+service "web" deleted from default namespace
+```
+
+Stop and delete the kind cluster.
+
+```shell
+$ kind delete cluster
+Deleting cluster "kind" ...
+```
 
 # Next Steps
 
-As mentioned before Kubernetes is an orchestration platform used to deploy containerized applications. We hope you now better understand how one can deploy applications to Kubernetes and AWS. 
+In this tutorial, you started a Kubernetes cluster with `kind` on your local machine, deployed an example application, and connected to the application.
 
+Continue your learning by visiting the following resources.
 
+- [The Kubernetes concepts page](https://kubernetes.io/docs/concepts/) explains important concepts and the components of Kubernetes.
+- [The Kubernetes tasks page](https://kubernetes.io/docs/tasks/) contains guides to help you perform common tasks.
+- [The Kubernetes reference page](https://kubernetes.io/docs/reference/) contains links to important reference pages including a glossary of terms and the Kubernetes API reference page.
